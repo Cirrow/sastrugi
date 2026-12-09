@@ -13,10 +13,10 @@ const URL_SCHEMES: &[&str] = &["http", "https"];
 
 const SPECIAL: [bool; 256] = {
     let mut t = [false; 256];
-    let s = b"*/_[]{}()|<\\\n\r:"; // Bytes that are used in an inline syntax. I believe this list should be updated as syntaxes change.
+    let c = b"*/_[]{}()|<\\\n\r:"; // Bytes that are used in an inline syntax. I believe this list should be updated as syntaxes change.
     let mut i = 0;
-    while i < s.len() {
-        t[s[i] as usize] = true;
+    while i < c.len() {
+        t[c[i] as usize] = true;
         i += 1;
     }
     t
@@ -27,8 +27,8 @@ pub enum LexerError {
     SourceTooLarge { len: usize },
 }
 
-impl fmt::Display for LexerError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for LexerError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             LexerError::SourceTooLarge { len } => {
                 write!(
@@ -37,7 +37,7 @@ impl fmt::Display for LexerError {
                     len, MAX_RAW_SIZE
                 )
             }
-        }
+
     }
 }
 
@@ -70,7 +70,7 @@ impl Span {
         self.start as usize..self.end as usize
     }
 
-    pub fn body(self, src: &str) -> &str {
+    pub fn get(self, src: &str) -> &str {
         src.get(self.range()).unwrap_or("")
     }
 }
@@ -194,8 +194,8 @@ fn find_raw_close(src: &str, from: usize) -> Option<usize> {
     None
 }
 
-pub fn tag_parts(src: &str, span: Span) -> Option<TagParts<'_>> {
-    let t = span.body(src);
+fn tag_parts(src: &str, span: Span) -> Option<TagParts<'_>> {
+    let t = span.get(src);
     let Some(info) = lex_tag(t) else {
         return None;
     };
@@ -235,7 +235,7 @@ pub struct BlockToken {
 
 impl BlockToken {
     pub fn body<'a>(&self, src: &'a str) -> &'a str {
-        self.content.body(src)
+        self.content.get(src)
     }
 }
 
